@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>活動報名（課堂作業練習）</title>
+  <!-- Bootstrap 用 CDN（固定版本 5.3.8）；網頁放 GitHub Pages／Cloudflare Pages 都能載入 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    /* ===== 配色：改這四個顏色就能換風格 ===== */
+    :root { --brand: #2563eb; --brand-dark: #1e3a8a; --soft: #eff6ff; --accent: #3b82f6; }
+    body { background: #f8faf9; }
+    .hero { background: linear-gradient(135deg, var(--brand), var(--brand-dark)); color: #fff; }
+    .hero .badge { background: rgba(255,255,255,.18); font-weight: 500; }
+    .info-card { border: 0; box-shadow: 0 .25rem .75rem rgba(0,0,0,.06); }
+    .icon { font-size: 1.6rem; }
+    .agenda li { padding: .45rem 0; border-bottom: 1px dashed #cfe3df; }
+    .agenda li:last-child { border-bottom: 0; }
+    .btn-brand { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-brand:hover, .btn-brand:focus { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .seats { font-size: 2rem; font-weight: 700; color: var(--brand); }
+    footer { color: #6b7c7a; }
+    /* 醒目標示「僅課程練習用」：不能刪、不能改淡 */
+    .practice-banner { position: sticky; top: 0; z-index: 1030; background: #b91c1c; color: #fff; border-bottom: 4px solid #facc15; }
+    .practice-banner a { color: #fde68a; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+<script>
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  ① 填空區：把＿＿換成你的活動（照原公告，不要自己編）            ║
+// ║     改完存檔，重新整理網頁就會更新。其他地方可以不用動。          ║
+// ╚══════════════════════════════════════════════════════════════╝
+// 網頁負責人：填學號，或自己產生一組隨機編號（例如 A7K3Q9，要寫在 PDF 讓老師對照）
+const OWNER = "113022018";
+
+const EVENT = {
+  title: "不設限的職涯人生：從外文系走向主持與影音創作",
+  subtitle: "從外文系畢業，分享踏入主持與活動工作的職涯歷程",
+  organizer: "外文系",
+  date: "2026/12/09（三）",
+  time: "15:10～16:00",
+  start: "2026-12-09T15:10",
+  end: "2026-12-09T16:00",
+  place: "M009",
+  speaker: "許維婷",               // 沒有講者就寫 ""
+  speakerTitle: "老師",
+  intro: "本活動邀請外文系畢業學姐，分享畢業後如何找到機會，踏入主持與活動工作。透過學姐的職涯經驗，認識她從外文系畢業到投入相關工作的歷程。",
+  agenda: [],                                // 原公告未提供活動流程
+  sourceName: "亞洲大學全球資訊網・活動公告",
+  sourceUrl: "https://www.asia.edu.tw/p/404-1000-23051.php?Lang=zh-tw",
+  capacity: 50,                              // 名額（要和 Code.gs 的 CAPACITY 一樣）
+  capacityNote: "名額為練習用的假設值",       // 原公告有寫名額就改成 ""
+  optionLabel: "身分",                        // 自訂欄位的名稱
+  options: ["本系學生", "外系學生"],   // 要和 Code.gs 的 IDENTITIES 一樣
+};
+
+// ② 部署 Apps Script 後，把 /exec 網址貼在這裡；空白＝試玩模式
+const SCRIPT_URL = "";
+</script>
+
+<!-- 醒目標示：僅課程練習用（不能刪；評分會看） -->
+<div id="practice-banner" class="practice-banner text-center py-3 px-3" role="alert">
+  <div class="fs-5 fw-bold">⚠️ 僅供課程練習使用，非活動正式報名網頁</div>
+  <div class="small">本頁是「網站系統建置與規劃」課堂作業，在這裡送出<strong>不會</strong>完成正式報名。正式報名請依
+  <a id="source-link-top" href="#" target="_blank" rel="noopener">原公告</a> 辦理。</div>
+</div>
+
+<header class="hero py-5">
+  <div class="container">
+    <span id="ev-organizer" class="badge rounded-pill mb-3"></span>
+    <h1 id="ev-title" class="display-6 fw-bold"></h1>
+    <p id="ev-subtitle" class="lead mb-4 opacity-75"></p>
+    <a href="#signup" class="btn btn-brand btn-lg">立即報名</a>
+  </div>
+</header>
+
+<main class="container py-5">
+  <section class="row g-4 mb-5">
+    <div class="col-md-4">
+      <div class="card info-card h-100 p-3">
+        <div class="icon">📅</div>
+        <h2 class="h6 mt-2 mb-1">日期時間</h2>
+        <p class="mb-0"><span id="ev-date"></span><br><span id="ev-time"></span></p>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <a id="calendar-google" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">加入 Google 日曆</a>
+          <button id="calendar-ics" class="btn btn-outline-primary btn-sm" type="button">下載 .ics</button>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card info-card h-100 p-3">
+        <div class="icon">📍</div>
+        <h2 class="h6 mt-2 mb-1">地點</h2>
+        <p id="ev-place" class="mb-0"></p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card info-card h-100 p-3">
+        <div class="icon">🎟️</div>
+        <h2 class="h6 mt-2 mb-1">剩餘名額</h2>
+        <p class="mb-0"><span id="seats" class="seats">--</span> / <span id="capacity"></span> 位</p>
+        <p id="ev-capnote" class="small text-secondary mb-0"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="row g-4 mb-5">
+    <div class="col-lg-6">
+      <h2 class="h4 mb-3">活動內容</h2>
+      <p id="ev-speaker-line"><strong id="ev-speaker"></strong>　<span id="ev-speaker-title"></span></p>
+      <p id="ev-intro" class="text-secondary"></p>
+      <ul id="ev-agenda" class="list-unstyled agenda mb-0"></ul>
+    </div>
+    <div class="col-lg-6">
+      <h2 class="h4 mb-3">活動資訊來源</h2>
+      <ul class="list-unstyled agenda mb-0">
+        <li><strong>來源</strong>　<span id="ev-source"></span></li>
+        <li><strong>原公告</strong>　<a id="source-link" href="#" target="_blank" rel="noopener">開啟原公告</a></li>
+        <li><strong>說明</strong>　時間、地點、內容照抄原公告；本頁為課堂作業練習</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ③ 報名表單：欄位的 id、name 不要改（Code.gs 靠它們收資料） -->
+  <section id="signup" class="row justify-content-center">
+    <div class="col-lg-7">
+      <div class="card info-card p-4">
+        <h2 class="h4 mb-1">報名表單</h2>
+        <p class="text-secondary small mb-4">標 <span class="text-danger">*</span> 的欄位必填。資料只用於本次活動聯絡，活動結束後刪除。</p>
+        <div id="demo-note" class="alert alert-warning small d-none">
+          目前是 <strong>試玩模式</strong>：還沒填 SCRIPT_URL，報名資料只存在這台電腦的瀏覽器裡。
+        </div>
+
+        <form id="form" novalidate>
+          <div class="mb-3">
+            <label for="name" class="form-label">姓名 <span class="text-danger">*</span></label>
+            <input id="name" name="name" class="form-control" required maxlength="20" autocomplete="name">
+            <div class="invalid-feedback">請填姓名（1～20 個字）</div>
+          </div>
+
+          <div class="mb-3">
+            <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+            <input id="email" name="email" type="email" class="form-control" required maxlength="100"
+                   autocomplete="email" placeholder="例如 ming@example.com">
+            <div class="invalid-feedback">Email 格式不正確，例如 ming@example.com</div>
+          </div>
+
+          <div class="mb-3">
+            <label for="identity" class="form-label"><span id="option-label"></span> <span class="text-danger">*</span></label>
+            <select id="identity" name="identity" class="form-select" required>
+              <option value="">請選擇</option>
+            </select>
+            <div class="invalid-feedback">請選擇一個選項</div>
+          </div>
+
+          <div class="form-check mb-4">
+            <input id="agree" name="agree" type="checkbox" class="form-check-input" required>
+            <label for="agree" class="form-check-label">我同意主辦單位將以上資料用於本次活動聯絡</label>
+            <div class="invalid-feedback">請勾選同意個人資料使用說明</div>
+          </div>
+
+          <p class="small text-danger fw-bold mb-2">※ 練習用表單：送出不代表完成正式報名</p>
+          <button id="submit" class="btn btn-brand btn-lg w-100">送出報名</button>
+          <div id="result" class="mt-3" aria-live="polite"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="text-center small py-4">
+  <div>本頁僅供「網站系統建置與規劃」課程練習，非活動正式報名網頁</div>
+  <div class="mt-1">網頁負責人：<strong id="owner"></strong></div>
+</footer>
+
+<script>
+// ===== 以下程式不用改：把 EVENT 的內容放到網頁上（一律用 textContent，避免 XSS）=====
+const $ = (id) => document.getElementById(id);
+const setText = (id, text) => { $(id).textContent = text; };
+
+document.title = EVENT.title + "｜活動報名（課堂作業練習）";
+setText("owner", OWNER);
+setText("ev-organizer", EVENT.organizer);
+setText("ev-title", EVENT.title);
+setText("ev-subtitle", EVENT.subtitle);
+setText("ev-date", EVENT.date);
+setText("ev-time", EVENT.time);
+setText("ev-place", EVENT.place);
+setText("capacity", EVENT.capacity);
+setText("ev-capnote", EVENT.capacityNote);
+setText("ev-intro", EVENT.intro);
+setText("ev-source", EVENT.sourceName);
+setText("option-label", EVENT.optionLabel);
+if (EVENT.speaker) { setText("ev-speaker", EVENT.speaker); setText("ev-speaker-title", EVENT.speakerTitle); }
+else $("ev-speaker-line").remove();
+EVENT.agenda.forEach(([t, item]) => {
+  const li = document.createElement("li");
+  const b = document.createElement("strong");
+  b.textContent = t;
+  li.append(b, "　" + item);
+  $("ev-agenda").appendChild(li);
+});
+EVENT.options.forEach((v) => $("identity").add(new Option(v, v)));
+$("source-link").href = $("source-link-top").href = EVENT.sourceUrl;
+
+// 加入行事曆（台灣時間）
+const calendarStart = new Date(EVENT.start);
+const calendarEnd = new Date(EVENT.end);
+const toCalendarDate = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+const toLocalCalendarDate = (value) => value.replace(/[-:]/g, "") + "00";
+const googleCalendar = new URL("https://calendar.google.com/calendar/render");
+googleCalendar.search = new URLSearchParams({
+  action: "TEMPLATE",
+  text: EVENT.title,
+  dates: toLocalCalendarDate(EVENT.start) + "/" + toLocalCalendarDate(EVENT.end),
+  ctz: "Asia/Taipei",
+  location: EVENT.place,
+  details: EVENT.sourceUrl,
+}).toString();
+$("calendar-google").href = googleCalendar.toString();
+$("calendar-ics").addEventListener("click", () => {
+  const escapeICS = (value) => String(value).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+  const lines = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Asia University//Event Signup Practice//ZH-TW",
+    "BEGIN:VEVENT", "UID:113022018-20261209T151000@asia.edu.tw",
+    "DTSTAMP:" + toCalendarDate(new Date()),
+    "DTSTART;TZID=Asia/Taipei:" + toLocalCalendarDate(EVENT.start),
+    "DTEND;TZID=Asia/Taipei:" + toLocalCalendarDate(EVENT.end),
+    "SUMMARY:" + escapeICS(EVENT.title), "LOCATION:" + escapeICS(EVENT.place),
+    "DESCRIPTION:" + escapeICS(EVENT.sourceUrl), "END:VEVENT", "END:VCALENDAR"
+  ];
+  const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url; link.download = "event.ics"; link.click();
+  URL.revokeObjectURL(url);
+});
+
+// ===== 報名 =====
+const form = $("form"), result = $("result"), button = $("submit");
+
+// 試玩模式：用 localStorage 假裝成後端，回傳格式和 Apps Script 一樣
+const demo = {
+  list() { try { return JSON.parse(localStorage.getItem("demo-signups") || "[]"); } catch { return []; } },
+  status() { const n = this.list().length; return { ok: true, count: n, remaining: EVENT.capacity - n, capacity: EVENT.capacity }; },
+  signup(data) {
+    const list = this.list();
+    if (list.some((r) => r.email === data.email.toLowerCase())) {
+      return { ok: false, message: "這個 Email 已經報名過了", errors: { email: "這個 Email 已經報名過了" } };
+    }
+    list.push({ ...data, email: data.email.toLowerCase(), time: new Date().toISOString() });
+    try { localStorage.setItem("demo-signups", JSON.stringify(list)); } catch {}
+    return { ok: true, message: data.name + "，報名成功！（試玩模式）", remaining: EVENT.capacity - list.length };
+  },
+};
+
+async function loadSeats() {
+  let info;
+  try { info = SCRIPT_URL ? await (await fetch(SCRIPT_URL)).json() : demo.status(); } catch { return; }
+  if (info && info.ok) showSeats(info.remaining, info.capacity);
+}
+function showSeats(remaining, capacity) {
+  setText("seats", remaining);
+  if (capacity) setText("capacity", capacity);
+  if (remaining <= 0) { button.disabled = true; button.textContent = "已額滿"; }
+}
+// 錯誤顯示在欄位旁邊（Bootstrap 的 is-invalid）
+function showError(field, text) {
+  const input = $(field);
+  if (!input) return;
+  input.classList.add("is-invalid");
+  const box = input.parentElement.querySelector(".invalid-feedback");
+  if (!box) return;
+  if (!box.dataset.default) box.dataset.default = box.textContent;
+  box.textContent = text || box.dataset.default;
+}
+function showResult(ok, text) {
+  result.replaceChildren();
+  const div = document.createElement("div");
+  div.className = "alert " + (ok ? "alert-success" : "alert-danger");
+  div.textContent = text;
+  result.appendChild(div);
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  result.replaceChildren();
+  form.querySelectorAll(".is-invalid").forEach((el) => el.classList.remove("is-invalid"));
+
+  // 1. 前端驗證（required、type="email"、maxlength）
+  let ok = true;
+  form.querySelectorAll("[required]").forEach((input) => {
+    if (!input.checkValidity()) { showError(input.id); ok = false; }
+  });
+  if (!ok) return;
+
+  const data = { name: form.name.value.trim(), email: form.email.value.trim(), identity: form.identity.value, agree: form.agree.checked };
+
+  // 2. 送到後端（不要設定 Content-Type，避免 CORS 預檢）
+  button.disabled = true; button.textContent = "送出中…";
+  let res;
+  try {
+    res = SCRIPT_URL ? await (await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(data) })).json() : demo.signup(data);
+  } catch {
+    res = { ok: false, message: "連不到報名系統，請稍後再試或檢查網路", errors: {} };
+  }
+  button.disabled = false; button.textContent = "送出報名";
+
+  // 3. 顯示結果
+  if (res.ok) {
+    showResult(true, "🎉 " + res.message);
+    form.reset();
+    if (typeof res.remaining === "number") showSeats(res.remaining);
+  } else {
+    Object.entries(res.errors || {}).forEach(([field, text]) => showError(field, text));
+    showResult(false, res.message || "報名失敗");
+  }
+});
+
+if (!SCRIPT_URL) $("demo-note").classList.remove("d-none");
+loadSeats();
+</script>
+</body>
+</html>
